@@ -1,0 +1,46 @@
+---
+title: "Graceful shutdown"
+description: "Run the HTTP API and workers as separate processes and drain them before closing Postgres"
+---
+
+The [Postgres example](https://github.com/kirimatt/goncordia/tree/main/driver/pgxv5/examples/separate-processes) runs two binaries against one database. The API enqueues a sum and waits for its typed result. The worker runs the handler and starts a cron scheduler. Both can be restarted independently.
+
+| Package | What it owns |
+| --- | --- |
+| `jobs` | The JSON payload, its kind, and the `future.Define` contract |
+| `cmd/api` | The HTTP listener, `Client`, and `future.Bind` |
+| `cmd/worker` | The registry, worker handler, observer, scheduler, and `WorkerPool` |
+
+Keep the handler and its dependencies out of the shared package. If the API needs to write application data in the same transaction as the job, use `future.BindTx` and `EnqueueTx`. Await the result after committing the transaction.
+
+## Run the example
+
+Start a local Postgres database or point `DATABASE_URL` at one you can use for the example.
+
+```sh
+docker run --rm -d --name goncordia-example \
+  -e POSTGRES_PASSWORD=example -p 127.0.0.1:55432:5432 postgres:17-alpine
+export DATABASE_URL='postgres://postgres:example@127.0.0.1:55432/postgres?sslmode=disable'
+cd driver/pgxv5
+go build -o api ./examples/separate-processes/cmd/api
+go build -o worker ./examples/separate-processes/cmd/worker
+```
+
+Run `./api` in one terminal, then `./worker` in another with the same `DATABASE_URL`. The example API runs the migration before listening. In a deployment, you can move migrations to a separate startup step.
+
+```sh
+curl -fsS http://127.0.0.1:8080/sum \
+  -H 'Content-Type: application/json' --data '{"a":19,"b":23}'
+# {"sum":42}
+```
+
+The worker pauses for two seconds so you can interrupt it after it logs that a job started. The request still returns `{"sum":42}`. When you are done, stop the example processes and run `docker stop goncordia-example`.
+
+## Stop producers, drain work, then close storage
+
+1. Call `http.Server.Shutdown` with a fresh timeout to close the listener and wait for active requests. Keep their contexts alive while they drain. If requests wait for job results, leave workers available until those requests finish.
+2. Cancel the context passed to `CronScheduler.Start` and wait for it to return. If you run `Maintenance.RunRetention` yourself, give it a cancellable context and wait for that loop as well. The worker pool runs retention by default. Set `WorkerConfig.RetentionInterval` to a negative duration if you move retention to a standalone loop.
+3. Call `WorkerPool.Shutdown(shutdownCtx)` with a fresh, bounded timeout. It stops new claims and lets active handlers finish while their leases are renewed. Wait for `WorkerPool.Start` to return too, so its listener and built-in retention can finish. A timeout reports an incomplete drain. The example bounds its wait for the background loops and the drain together. On timeout it exits with an error and leaves the pool available until process exit.
+4. Close the driver and the database pool after the goroutines using them have stopped. `pgxdriver.New(pool)` borrows the pool. Its `Driver.Close()` leaves the caller's `pool.Close()` to the caller.
+
+Use the same order if you host HTTP, cron, and workers in one process. Keep the worker run context separate from the signal context so you can stop accepting requests and drain jobs deliberately.
