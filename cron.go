@@ -228,6 +228,10 @@ func (s *CronScheduler[TTx]) tick(ctx context.Context) {
 			continue
 		}
 		next := e.job.Schedule.Next(e.lastRun)
+		if next.IsZero() && !e.lastRun.IsZero() {
+			// Zero requests the initial run only. A calendar may have no next occurrence.
+			continue
+		}
 		if next.IsZero() || !now.Before(next) {
 			if _, err := s.client.Enqueue(ctx, e.job.Args, e.job.Opts); err != nil {
 				s.config.ErrorHandler(fmt.Errorf("enqueue periodic job %q: %w", e.job.Args.Kind(), err))

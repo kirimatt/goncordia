@@ -1098,7 +1098,8 @@ Pass `nil` to use UTC. Invalid expressions return an error during setup.
 
 ### Notes
 
-- The scheduler fires each job on the **first tick** after `Start`, then respects the interval.
+- A process-local schedule can request an immediate first run by returning a zero time.
+  After that run, a zero time means there is no next occurrence to enqueue.
 - A job with an empty `ID` uses that legacy process-local behavior. For durable
   scheduling, provide a stable `ID` and `StartAt`; the first occurrence is
   `Schedule.Next(StartAt)`.

@@ -11,7 +11,8 @@ import (
 type Schedule interface {
 	// Next returns the next run time given the time of the last run.
 	// If last is zero (first run), implementations should return the zero
-	// time to signal "run immediately on the first tick".
+	// time to signal "run immediately on the first tick". For a nonzero
+	// last run, a zero next time means there is no next occurrence.
 	Next(last time.Time) time.Time
 }
 
