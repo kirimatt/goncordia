@@ -34,6 +34,8 @@ func (s everySchedule) Next(last time.Time) time.Time {
 	return last.Add(s.d)
 }
 
+var leapYearStart = time.Date(2000, time.January, 1, 0, 0, 0, 0, time.UTC)
+
 type cronSchedule struct {
 	schedule cronlib.Schedule
 	location *time.Location
@@ -42,7 +44,8 @@ type cronSchedule struct {
 // Cron parses a standard five-field cron expression (minute, hour,
 // day-of-month, month, day-of-week). location controls calendar evaluation and
 // daylight-saving transitions; nil means UTC. Like Every, a Cron schedule fires
-// immediately on its first scheduler tick, then follows the expression.
+// immediately on its first scheduler tick, then follows the expression. An
+// expression that never occurs, such as February 31, returns an error.
 func Cron(expression string, location *time.Location) (Schedule, error) {
 	parsed, err := cronlib.ParseStandard(expression)
 	if err != nil {
@@ -50,6 +53,9 @@ func Cron(expression string, location *time.Location) (Schedule, error) {
 	}
 	if location == nil {
 		location = time.UTC
+	}
+	if parsed.Next(leapYearStart.In(location)).IsZero() {
+		return nil, fmt.Errorf("cron expression %q never occurs", expression)
 	}
 	return cronSchedule{schedule: parsed, location: location}, nil
 }

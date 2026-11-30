@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- `core.Cron` returns an error for an expression that never occurs, such as
+  `0 9 31 2 *`. Before, a process-local job ran on every tick and a durable job
+  reported an error on every tick.
+- A custom process-local `Schedule` that returns a zero time after its first
+  run is no longer enqueued again. Return the time of the next run instead.
+
 ### Fixed
 - A process-local cron job with no next calendar occurrence no longer runs again on every tick.
 

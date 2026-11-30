@@ -36,3 +36,14 @@ func TestCronFirstTickAndValidation(t *testing.T) {
 		t.Fatal("expected invalid expression error")
 	}
 }
+
+func TestCronRejectsAnExpressionThatNeverOccurs(t *testing.T) {
+	for _, expression := range []string{"0 9 31 2 *", "0 9 30 2 *", "0 9 31 4,6,9,11 *"} {
+		if _, err := core.Cron(expression, time.UTC); err == nil {
+			t.Fatalf("%q: expected an error", expression)
+		}
+	}
+	if _, err := core.Cron("0 9 29 2 *", time.UTC); err != nil {
+		t.Fatalf("leap day: %v", err)
+	}
+}
