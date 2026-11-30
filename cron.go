@@ -85,8 +85,9 @@ type CronScheduler[TTx any] struct {
 }
 
 type cronEntry struct {
-	job     PeriodicJob
-	lastRun time.Time
+	job            PeriodicJob
+	lastRun        time.Time
+	noNextReported bool
 }
 
 // ValidateCronConfig checks durable job definitions and distributed lease
@@ -228,6 +229,17 @@ func (s *CronScheduler[TTx]) tick(ctx context.Context) {
 			continue
 		}
 		next := e.job.Schedule.Next(e.lastRun)
+		if next.IsZero() && !e.lastRun.IsZero() {
+			// Zero requests the initial run only. A calendar may have no next occurrence.
+			if !e.noNextReported {
+				e.noNextReported = true
+				s.config.ErrorHandler(fmt.Errorf(
+					"periodic job %q has no next occurrence after %s and will not be enqueued again",
+					e.job.Args.Kind(), e.lastRun,
+				))
+			}
+			continue
+		}
 		if next.IsZero() || !now.Before(next) {
 			if _, err := s.client.Enqueue(ctx, e.job.Args, e.job.Opts); err != nil {
 				s.config.ErrorHandler(fmt.Errorf("enqueue periodic job %q: %w", e.job.Args.Kind(), err))
