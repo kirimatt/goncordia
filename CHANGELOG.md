@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reported an error on every tick.
 - A custom process-local `Schedule` that returns a zero time after its first
   run is no longer enqueued again. Return the time of the next run instead.
+  The scheduler reports the first such tick to `ErrorHandler`.
 
 ### Fixed
 - A process-local cron job with no next calendar occurrence no longer runs again on every tick.

@@ -1102,6 +1102,10 @@ expressions that never occur, such as `0 9 31 2 *`.
 - The scheduler fires each job on the **first tick** after `Start`, then respects the interval.
 - A custom process-local schedule requests that first run by returning a zero time.
   After that run, a zero time means there is no next occurrence to enqueue.
+  The scheduler reports that to `ErrorHandler` once and skips the job from then on.
+- Because of that first run, a process-local job is enqueued on every process start.
+  Give a rare schedule, such as a yearly or leap-day job, a stable `ID` and `StartAt`
+  so it runs only on its calendar occurrences.
 - A job with an empty `ID` uses that legacy process-local behavior. For durable
   scheduling, provide a stable `ID` and `StartAt`; the first occurrence is
   `Schedule.Next(StartAt)`.
