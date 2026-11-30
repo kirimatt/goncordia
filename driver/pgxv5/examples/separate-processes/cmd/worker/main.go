@@ -18,15 +18,20 @@ import (
 	"github.com/kirimatt/goncordia/v2/future"
 )
 
+type heartbeatArgs struct{}
+
+func (heartbeatArgs) Kind() string { return "heartbeat" }
+
 func main() {
-	signalCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-	if err := run(signalCtx); err != nil {
+	if err := run(); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run(signalCtx context.Context) error {
+func run() error {
+	signalCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
 		return errors.New("set DATABASE_URL to the shared Postgres database")
@@ -59,10 +64,20 @@ func run(signalCtx context.Context) error {
 			return job.Args.A + job.Args.B, nil
 		}
 	}, core.WorkerOpts{})
+	// Nobody awaits the periodic job, so it is a plain job without a stored result.
+	core.RegisterWorker(registry, core.WorkerFunc[heartbeatArgs](
+		func(context.Context, *core.Job[heartbeatArgs]) error {
+			log.Print("heartbeat")
+			return nil
+		},
+	), core.WorkerOpts{})
 	workers := pgxdriver.NewWorkerPool(driver, registry, goncordia.WorkerConfig{Observer: results})
-	cron := goncordia.NewCronScheduler(driver, []goncordia.PeriodicJob{
-		{Schedule: core.Every(time.Hour), Args: jobs.SumArgs{A: 1, B: 2}},
+	cron, err := goncordia.NewCronSchedulerChecked(driver, []goncordia.PeriodicJob{
+		{Schedule: core.Every(time.Hour), Args: heartbeatArgs{}},
 	}, goncordia.CronConfig{})
+	if err != nil {
+		return err
+	}
 
 	// Keep the scheduler and worker lifetimes separate from the signal context.
 	cronCtx, stopCron := context.WithCancel(context.Background())
@@ -77,13 +92,15 @@ func run(signalCtx context.Context) error {
 	go func() { workersDone <- workers.Start(context.Background()) }()
 	log.Print("worker ready")
 
-	var workerErr error
-	workerExited := false
 	select {
-	case workerErr = <-workersDone:
-		workerExited = true
+	case err := <-workersDone:
+		stopCron()
+		<-cronDone
+		return fmt.Errorf("worker pool stopped: %w", err)
 	case <-signalCtx.Done():
 	}
+	// A second signal now ends the process without waiting for the drain.
+	stop()
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -95,11 +112,7 @@ func run(signalCtx context.Context) error {
 			stopped <- err
 			return
 		}
-		if workerExited {
-			stopped <- workerErr
-		} else {
-			stopped <- <-workersDone
-		}
+		stopped <- <-workersDone
 	}()
 
 	// Bound the entire wait, including an in-flight job claim or listener cleanup.

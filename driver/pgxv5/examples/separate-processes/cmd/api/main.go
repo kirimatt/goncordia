@@ -19,14 +19,15 @@ import (
 )
 
 func main() {
-	signalCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-	if err := run(signalCtx); err != nil {
+	if err := run(); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run(signalCtx context.Context) error {
+func run() error {
+	signalCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
 		return errors.New("set DATABASE_URL to the shared Postgres database")
@@ -85,6 +86,8 @@ func run(signalCtx context.Context) error {
 		return err
 	case <-signalCtx.Done():
 	}
+	// A second signal now ends the process without waiting for the drain.
+	stop()
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()

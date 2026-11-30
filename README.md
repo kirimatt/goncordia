@@ -611,7 +611,7 @@ new claims, keeps active heartbeats alive, and returns `ctx.Err()` if the drain
 does not finish. Cancelling the pool context yields an interrupted claim without
 consuming an attempt.
 
-See the [graceful shutdown guide](docs/graceful-shutdown.mdx) for a runnable API and worker pair and the order to stop them.
+See the [graceful shutdown guide](https://goncordia.docs7.io/graceful-shutdown) for a runnable API and worker pair and the order to stop them.
 
 Create the pool with `NewWorkerPoolChecked` when configuration errors must be
 reported before startup. The source-compatible `NewWorkerPool` reports the same

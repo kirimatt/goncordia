@@ -3,7 +3,7 @@ title: "Graceful shutdown"
 description: "Run the HTTP API and workers as separate processes and drain them before closing Postgres"
 ---
 
-The [Postgres example](https://github.com/kirimatt/goncordia/tree/main/driver/pgxv5/examples/separate-processes) runs two binaries against one database. The API enqueues a sum and waits for its typed result. The worker runs the handler and starts a cron scheduler. Both can be restarted independently.
+The [Postgres example](https://github.com/kirimatt/goncordia/tree/main/driver/pgxv5/examples/separate-processes) runs two binaries against one database. The API enqueues a sum and waits for its typed result. The worker runs the handler and a cron scheduler that enqueues an hourly heartbeat job. Both can be restarted independently.
 
 | Package | What it owns |
 | --- | --- |
@@ -22,11 +22,11 @@ docker run --rm -d --name goncordia-example \
   -e POSTGRES_PASSWORD=example -p 127.0.0.1:55432:5432 postgres:17-alpine
 export DATABASE_URL='postgres://postgres:example@127.0.0.1:55432/postgres?sslmode=disable'
 cd driver/pgxv5
-go build -o api ./examples/separate-processes/cmd/api
-go build -o worker ./examples/separate-processes/cmd/worker
+mkdir -p /tmp/goncordia-example
+go build -o /tmp/goncordia-example/ ./examples/separate-processes/cmd/...
 ```
 
-Run `./api` in one terminal, then `./worker` in another with the same `DATABASE_URL`. The example API runs the migration before listening. In a deployment, you can move migrations to a separate startup step.
+Run `/tmp/goncordia-example/api` in one terminal, then `/tmp/goncordia-example/worker` in another with the same `DATABASE_URL`. The example API runs the migration before listening. In a deployment, you can move migrations to a separate startup step.
 
 ```sh
 curl -fsS http://127.0.0.1:8080/sum \
@@ -34,7 +34,11 @@ curl -fsS http://127.0.0.1:8080/sum \
 # {"sum":42}
 ```
 
-The worker pauses for two seconds so you can interrupt it after it logs that a job started. The request still returns `{"sum":42}`. When you are done, stop the example processes and run `docker stop goncordia-example`.
+The worker pauses for two seconds so you can interrupt it after it logs that a job started. The request still returns `{"sum":42}`.
+
+The API learns about a result from another process by polling storage every `future.Config.PollInterval`, one second by default. If the request times out before the result arrives, the API answers 503 and the job stays queued. A worker still runs it later, and retention removes the unread result.
+
+When you are done, stop the example processes and run `docker stop goncordia-example`.
 
 ## Stop producers, drain work, then close storage
 
