@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [v2.11.1] — 2026-11-30
+
 ### Changed
 - `core.Cron` returns an error for an expression that never occurs, such as
   `0 9 31 2 *`. Before, a process-local job ran on every tick and a durable job
