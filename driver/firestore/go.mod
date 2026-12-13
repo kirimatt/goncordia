@@ -7,7 +7,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/kirimatt/goncordia/v2 v2.11.0
 	github.com/testcontainers/testcontainers-go v0.45.0
-	google.golang.org/grpc v1.85.0
+	google.golang.org/grpc v1.85.1
 )
 
 require (
