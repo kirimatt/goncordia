@@ -92,14 +92,14 @@ jobs:
         working-directory: driver/cassandra
         run: |
           docker run -d --name scylla -p 19042:9042 scylladb/scylla:latest --smp 1 --memory 1G --overprovisioned 1 --developer-mode 1
-          for i in $(seq 1 60); do docker logs scylla 2>&1 | grep -q "initialization completed" && break; sleep 5; done
+          for _ in $(seq 1 60); do docker logs scylla 2>&1 | grep -q "initialization completed" && break; sleep 5; done
           GONCORDIA_TEST_CASSANDRA_HOST=127.0.0.1:19042 go test ./... -timeout 15m -race -count=1
       - name: Check that the MySQL dialect rejects TiDB
         if: matrix.go == '1.26.x'
         working-directory: driver/stdlib
         run: |
           docker run -d --name tidb -p 14000:4000 pingcap/tidb:v8.5.4
-          for i in $(seq 1 30); do (echo > /dev/tcp/127.0.0.1/14000) 2>/dev/null && break; sleep 2; done
+          for _ in $(seq 1 30); do (echo > /dev/tcp/127.0.0.1/14000) 2>/dev/null && break; sleep 2; done
           GONCORDIA_TEST_TIDB_DSN='root@tcp(127.0.0.1:14000)/test' go test ./... -run MigrateRejectsTiDB -count=1 -v
 
   vulnerability-scan:
