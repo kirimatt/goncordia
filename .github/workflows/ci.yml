@@ -75,15 +75,16 @@ jobs:
         env:
           GONCORDIA_MYSQL_IMAGE: mariadb:11.4
         run: go test ./... -run MySQL -timeout 15m -race -count=1
-      - name: Test Redis driver on Valkey, Dragonfly and Garnet
+      - name: Test Redis driver on Valkey, Dragonfly, Garnet and Kvrocks
         if: matrix.go == '1.26.x'
         working-directory: driver/redis
         run: |
           docker run -d --name valkey -p 16380:6379 valkey/valkey:8
           docker run -d --name dragonfly -p 16381:6379 docker.dragonflydb.io/dragonflydb/dragonfly --default_lua_flags=allow-undeclared-keys
           docker run -d --name garnet -p 16382:6379 ghcr.io/microsoft/garnet --lua --lua-transaction-mode
+          docker run -d --name kvrocks -p 16383:6666 apache/kvrocks:latest
           sleep 5
-          for port in 16380 16381 16382; do
+          for port in 16380 16381 16382 16383; do
             echo "== localhost:$port"
             GONCORDIA_TEST_REDIS_ADDR=localhost:$port go test ./... -timeout 10m -race -count=1
           done
@@ -94,6 +95,17 @@ jobs:
           docker run -d --name scylla -p 19042:9042 scylladb/scylla:latest --smp 1 --memory 1G --overprovisioned 1 --developer-mode 1
           for _ in $(seq 1 60); do docker logs scylla 2>&1 | grep -q "initialization completed" && break; sleep 5; done
           GONCORDIA_TEST_CASSANDRA_HOST=127.0.0.1:19042 go test ./... -timeout 15m -race -count=1
+      - name: Test MySQL dialect on Dolt
+        if: matrix.go == '1.26.x'
+        working-directory: driver/stdlib
+        run: |
+          docker run -d --name dolt -e DOLT_ROOT_HOST=% -e DOLT_ROOT_PASSWORD=dolt -p 13307:3306 dolthub/dolt-sql-server:latest
+          docker run -d --name pg -e POSTGRES_PASSWORD=pg -p 15432:5432 postgres:17
+          for _ in $(seq 1 30); do docker run --rm --network host mysql:8 mysql -h127.0.0.1 -P13307 -uroot -pdolt -e "CREATE DATABASE IF NOT EXISTS goncordia" >/dev/null 2>&1 && break; sleep 2; done
+          for _ in $(seq 1 30); do docker exec pg pg_isready -U postgres >/dev/null 2>&1 && break; sleep 2; done
+          GONCORDIA_TEST_PG_DSN='postgres://postgres:pg@127.0.0.1:15432/postgres?sslmode=disable' \
+          GONCORDIA_TEST_MYSQL_DSN='root:dolt@tcp(127.0.0.1:13307)/goncordia?parseTime=true' \
+            go test ./... -run MySQL -timeout 10m -race -count=1
       - name: Check that the MySQL dialect rejects TiDB
         if: matrix.go == '1.26.x'
         working-directory: driver/stdlib

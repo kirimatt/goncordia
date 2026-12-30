@@ -11,6 +11,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [drivers stdlib v2.10.1, mongodb v2.10.1, mongodbv2 v2.10.1] — 2026-12-30
+
+More compatible servers, found the same way as the previous release.
+
+### Fixed
+- stdlib: storing a future result on Dolt failed with "expected ON DUPLICATE
+  KEY ... VALUES() to reference a column" (dolthub/dolt#12234). The MySQL
+  upsert passes the new value as parameters instead of `VALUES(value)`;
+  MySQL and MariaDB behave as before.
+- mongodb, mongodbv2: `New` reported "MongoDB must run as a replica set"
+  when it could not reach the server at all. It now returns the connection
+  error.
+
+### Added
+- README: Kvrocks and Dolt among the servers the suites pass on, and a
+  table of compatible servers that do not work and why (TiDB, CockroachDB,
+  YugabyteDB, ScyllaDB Alternator, FerretDB).
+- CI runs the Redis suite on Kvrocks and the MySQL dialect on Dolt.
+
+---
+
 ## [drivers redis v2.9.1, stdlib v2.10.0, cassandra v2.10.1] — 2026-12-30
 
 Found by running the driver suites on servers compatible with Redis, MySQL
