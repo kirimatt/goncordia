@@ -159,8 +159,11 @@ func TestRedis_MigrateRejectsAllkeysEviction(t *testing.T) {
 	ctx := context.Background()
 	t.Cleanup(func() { _ = rdb.ConfigSet(context.Background(), "maxmemory-policy", "noeviction").Err() })
 
-	for _, policy := range []string{"volatile-lru", "noeviction"} {
+	for i, policy := range []string{"volatile-lru", "noeviction"} {
 		if err := rdb.ConfigSet(ctx, "maxmemory-policy", policy).Err(); err != nil {
+			if i == 0 { // Garnet and Dragonfly have no maxmemory-policy
+				t.Skipf("server cannot set maxmemory-policy: %v", err)
+			}
 			t.Fatal(err)
 		}
 		if err := d.Migrate(ctx); err != nil {

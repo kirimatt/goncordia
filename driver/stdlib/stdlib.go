@@ -18,6 +18,7 @@ import (
 	"context"
 	"database/sql"
 	"embed"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -103,6 +104,24 @@ func New(db *sql.DB, dialect Dialect, opts ...Option) *Driver {
 	return d
 }
 
+// ErrUnsupportedServer is returned by Migrate when the server speaks the
+// dialect's protocol but lacks something the driver relies on for safety.
+var ErrUnsupportedServer = errors.New("stdlib: unsupported server")
+
+// rejectUnsupportedMySQL refuses servers on which two fetchers could claim the
+// same job. TiDB accepts FOR UPDATE SKIP LOCKED but returns rows another
+// transaction has locked (https://github.com/pingcap/tidb/issues/69720).
+func rejectUnsupportedMySQL(ctx context.Context, conn *sql.Conn) error {
+	var version string
+	if err := conn.QueryRowContext(ctx, `SELECT VERSION()`).Scan(&version); err != nil {
+		return fmt.Errorf("read server version: %w", err)
+	}
+	if strings.Contains(strings.ToLower(version), "tidb") {
+		return fmt.Errorf("%w: %s: TiDB ignores FOR UPDATE SKIP LOCKED, so two workers could claim one job (pingcap/tidb#69720)", ErrUnsupportedServer, version)
+	}
+	return nil
+}
+
 // Migrate runs embedded SQL migrations for the configured dialect.
 func (d *Driver) Migrate(ctx context.Context) error {
 	conn, err := d.db.Conn(ctx)
@@ -137,6 +156,12 @@ func (d *Driver) Migrate(ctx context.Context) error {
 			return fmt.Errorf("commit sqlite migrations: %w", err)
 		}
 		return nil
+	}
+
+	if d.dialect == MySQL {
+		if err := rejectUnsupportedMySQL(ctx, conn); err != nil {
+			return err
+		}
 	}
 
 	unlock, err := acquireMigrationLock(ctx, conn, d.dialect)

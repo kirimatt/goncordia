@@ -187,7 +187,7 @@ func (d *Driver) ensureLeaseColumn(ctx context.Context) error {
 		return fmt.Errorf("cassandra migrate: check lease column: %w", err)
 	}
 	if err := d.session.Query(`ALTER TABLE goncordia_jobs ADD lease_expires_at timestamp`).WithContext(ctx).Exec(); err != nil &&
-		!strings.Contains(strings.ToLower(err.Error()), "already exists") {
+		!isDuplicateColumn(err) {
 		return fmt.Errorf("cassandra migrate: add lease column: %w", err)
 	}
 	if err := d.session.Query(
@@ -211,7 +211,7 @@ func (d *Driver) ensureStartedColumn(ctx context.Context) error {
 		return fmt.Errorf("cassandra migrate: check started column: %w", err)
 	}
 	if err := d.session.Query(`ALTER TABLE goncordia_jobs ADD started_at timestamp`).WithContext(ctx).Exec(); err != nil &&
-		!strings.Contains(strings.ToLower(err.Error()), "already exists") {
+		!isDuplicateColumn(err) {
 		return fmt.Errorf("cassandra migrate: add started column: %w", err)
 	}
 	if err := d.session.Query(
@@ -334,3 +334,11 @@ func FetchParams(queue string, limit int) driver.FetchParams {
 
 // compile-time check
 var _ driver.Driver[NoTx] = (*Driver)(nil)
+
+// isDuplicateColumn reports whether an ALTER TABLE ... ADD failed because the
+// column is already there, so Migrate can run again. Cassandra says the column
+// "already exists"; ScyllaDB says it "conflicts with an existing column".
+func isDuplicateColumn(err error) bool {
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "already exists") || strings.Contains(msg, "conflicts with an existing column")
+}

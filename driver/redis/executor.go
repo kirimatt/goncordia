@@ -214,7 +214,7 @@ job.lease_expires_at_ms = nil
 job.worker_id = nil
 if type(job.tags) == 'table' and next(job.tags) == nil then job.tags = cjson.empty_array end
 if type(job.errors) == 'table' and next(job.errors) == nil then job.errors = cjson.empty_array end
-cjson.encode_number_precision(14)
+if cjson.encode_number_precision then cjson.encode_number_precision(14) end
 redis.call('SET', KEYS[3], cjson.encode(job))
 redis.call('HDEL', KEYS[1], ARGV[1])
 local score = tonumber(job.run_at_ms) - tonumber(job.priority or 0) * 1000000000000
@@ -234,7 +234,7 @@ if job.has_result ~= true then
   job.has_result = true
   if type(job.tags) == 'table' and next(job.tags) == nil then job.tags = cjson.empty_array end
   if type(job.errors) == 'table' and next(job.errors) == nil then job.errors = cjson.empty_array end
-  cjson.encode_number_precision(14)
+  if cjson.encode_number_precision then cjson.encode_number_precision(14) end
   redis.call('SET', KEYS[1], cjson.encode(job))
 end
 redis.call('SET', KEYS[2], ARGV[1])
@@ -255,7 +255,7 @@ if not ok or job.has_result ~= true then return 0 end
 job.has_result = nil
 if type(job.tags) == 'table' and next(job.tags) == nil then job.tags = cjson.empty_array end
 if type(job.errors) == 'table' and next(job.errors) == nil then job.errors = cjson.empty_array end
-cjson.encode_number_precision(14)
+if cjson.encode_number_precision then cjson.encode_number_precision(14) end
 redis.call('SET', KEYS[1], cjson.encode(job))
 return 1
 `)
@@ -270,7 +270,7 @@ if tonumber(job.attempt_num or 0) ~= tonumber(ARGV[2]) then return 0 end
 job.lease_expires_at_ms = tonumber(ARGV[3])
 if type(job.tags) == 'table' and next(job.tags) == nil then job.tags = cjson.empty_array end
 if type(job.errors) == 'table' and next(job.errors) == nil then job.errors = cjson.empty_array end
-cjson.encode_number_precision(14)
+if cjson.encode_number_precision then cjson.encode_number_precision(14) end
 redis.call('SET', KEYS[1], cjson.encode(job))
 redis.call('HSET', KEYS[2], ARGV[4], ARGV[3])
 return 1
@@ -285,7 +285,7 @@ if job.worker_id ~= ARGV[1] or tonumber(job.attempt_num or 0) ~= tonumber(ARGV[2
 job.started_at_ms = tonumber(ARGV[3])
 if type(job.tags) == 'table' and next(job.tags) == nil then job.tags = cjson.empty_array end
 if type(job.errors) == 'table' and next(job.errors) == nil then job.errors = cjson.empty_array end
-cjson.encode_number_precision(14)
+if cjson.encode_number_precision then cjson.encode_number_precision(14) end
 redis.call('SET', KEYS[1], cjson.encode(job))
 return 1
 `)

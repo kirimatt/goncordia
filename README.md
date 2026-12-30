@@ -66,12 +66,12 @@ tx.Commit(ctx)  // job and order appear atomically
 | Driver | Package | Tx type | Atomic insert | Notes |
 |---|---|---|---|---|
 | PostgreSQL (pgx v5) | `driver/pgxv5` | `pgx.Tx` | ✅ | LISTEN/NOTIFY, lease leadership, SKIP LOCKED |
-| PostgreSQL / MySQL / MariaDB / SQLite | `driver/stdlib` | `*sql.Tx` | ✅ | pgx stdlib, go-sql-driver/mysql (MySQL 8, MariaDB 10.6+), modernc sqlite |
+| PostgreSQL / MySQL / MariaDB / SQLite | `driver/stdlib` | `*sql.Tx` | ✅ | pgx stdlib, go-sql-driver/mysql (MySQL 8, MariaDB 10.6+; not TiDB), modernc sqlite |
 | gorm | `driver/gorm` | `*gorm.DB` | ✅ | thin adapter over stdlib |
 | bun | `driver/bun` | `bun.Tx` | ✅ | thin adapter over stdlib |
 | MongoDB 4.0+ | `driver/mongodbv2` | `*mongo.Session` (mongo-driver v2) | ✅ | replica set required |
 | MongoDB 4.0+ (deprecated) | `driver/mongodb` | `mongo.SessionContext` (mongo-driver v1) | ✅ | use `driver/mongodbv2` |
-| Redis | `driver/redis` | `NoTx` | ❌ | at-least-once; Pub/Sub notifications |
+| Redis | `driver/redis` | `NoTx` | ❌ | at-least-once; Pub/Sub notifications; Valkey, KeyDB, Dragonfly, Garnet (see below) |
 | Cassandra 3.11+ | `driver/cassandra` | `NoTx` | ❌ | LWT claiming; ScyllaDB / DSE compatible |
 | ClickHouse 23+ | `driver/clickhouse` | `NoTx` | ❌ | ReplacingMergeTree; at-least-once |
 | Amazon DynamoDB | `driver/dynamodb` | `NoTx` | ❌ | conditional writes; at-least-once |
@@ -377,6 +377,16 @@ blocked, as on some managed services, the check is skipped. If a result is
 evicted anyway, `Await` returns `future.ErrResultLost` rather than the
 misleading `future.ErrNoResult`.
 
+Redis-compatible servers the suite passes on (Valkey, Dragonfly and Garnet run in CI):
+
+| Server | Setup |
+|---|---|
+| Valkey 8, KeyDB | none |
+| Dragonfly | start with `--default_lua_flags=allow-undeclared-keys`: the scripts read job keys found in the indexes, which Dragonfly rejects by default |
+| Garnet 2.2+ | start with `--lua --lua-transaction-mode`: without the second flag Garnet runs Lua scripts non-atomically, and two scripts can overwrite each other's changes to a job |
+
+Redis Cluster is not supported: the scripts touch keys in more than one hash slot.
+
 `Migrate` also builds the retention indexes for jobs written before v2.5.0.
 During a rolling upgrade, older instances keep finalizing jobs without
 indexing them, so run `Migrate` once more after every instance is upgraded.
@@ -403,6 +413,10 @@ client.Enqueue(ctx, SendEmailArgs{To: "user@example.com", Subject: "Welcome"}, n
 // EnqueueTx returns an unsupported-operation error on Cassandra.
 // Enqueue after the business transaction commits and keep workers idempotent.
 ```
+
+CI runs the suite on Cassandra 4.1 and on ScyllaDB. On ScyllaDB create the
+keyspace with `NetworkTopologyStrategy`: keyspaces with tablets reject
+`SimpleStrategy`.
 
 ### ClickHouse
 
