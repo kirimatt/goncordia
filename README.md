@@ -190,16 +190,16 @@ Pick a driver:
 go get github.com/kirimatt/goncordia/driver/pgxv5/v2@v2.10.0
 
 # PostgreSQL / MySQL / MariaDB / SQLite via database/sql
-go get github.com/kirimatt/goncordia/driver/stdlib/v2@v2.10.0
+go get github.com/kirimatt/goncordia/driver/stdlib/v2@v2.10.1
 
 # gorm adapter
-go get github.com/kirimatt/goncordia/driver/gorm/v2@v2.9.0
+go get github.com/kirimatt/goncordia/driver/gorm/v2@v2.9.1
 
 # bun adapter
-go get github.com/kirimatt/goncordia/driver/bun/v2@v2.9.0
+go get github.com/kirimatt/goncordia/driver/bun/v2@v2.9.1
 
 # MongoDB (replica set required)
-go get github.com/kirimatt/goncordia/driver/mongodbv2/v2@v2.10.0
+go get github.com/kirimatt/goncordia/driver/mongodbv2/v2@v2.10.1
 
 # Redis
 go get github.com/kirimatt/goncordia/driver/redis/v2@v2.9.1
