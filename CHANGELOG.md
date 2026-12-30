@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [drivers gorm, bun v2.9.1] — 2026-12-30
+
+### Changed
+- gorm and bun require stdlib v2.10.1, so they get the TiDB rejection and
+  the Dolt result upsert fix.
+
+---
+
 ## [drivers stdlib v2.10.1, mongodb v2.10.1, mongodbv2 v2.10.1] — 2026-12-30
 
 More compatible servers, found the same way as the previous release.

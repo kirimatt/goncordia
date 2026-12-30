@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/glebarez/sqlite v1.11.0
-	github.com/kirimatt/goncordia/driver/stdlib/v2 v2.9.0
+	github.com/kirimatt/goncordia/driver/stdlib/v2 v2.10.1
 	github.com/kirimatt/goncordia/v2 v2.9.1
 	gorm.io/gorm v1.31.2
 )
@@ -12,7 +12,6 @@ require (
 require (
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/glebarez/go-sqlite v1.21.2 // indirect
-	github.com/go-sql-driver/mysql v1.11.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/jinzhu/inflection v1.0.0 // indirect
 	github.com/jinzhu/now v1.1.5 // indirect
