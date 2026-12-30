@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/gocql/gocql"
+	"github.com/testcontainers/testcontainers-go"
 	tccassandra "github.com/testcontainers/testcontainers-go/modules/cassandra"
 
 	cassandradriver "github.com/kirimatt/goncordia/driver/cassandra/v2"
@@ -30,15 +31,21 @@ func newTestSession(t *testing.T) (*gocql.Session, func()) {
 	t.Helper()
 	ctx := context.Background()
 
-	ctr, err := tccassandra.Run(ctx, "cassandra:4.1")
-	if err != nil {
-		t.Fatalf("start cassandra container: %v", err)
-	}
-
-	host, err := ctr.ConnectionHost(ctx)
-	if err != nil {
-		ctr.Terminate(ctx) //nolint:errcheck
-		t.Fatalf("get connection host: %v", err)
+	// GONCORDIA_TEST_CASSANDRA_HOST runs the suite against an existing
+	// Cassandra or ScyllaDB node (host:port) instead of a container.
+	var ctr terminator = noContainer{}
+	host := os.Getenv("GONCORDIA_TEST_CASSANDRA_HOST")
+	if host == "" {
+		c, err := tccassandra.Run(ctx, "cassandra:4.1")
+		if err != nil {
+			t.Fatalf("start cassandra container: %v", err)
+		}
+		ctr = c
+		host, err = c.ConnectionHost(ctx)
+		if err != nil {
+			ctr.Terminate(ctx) //nolint:errcheck
+			t.Fatalf("get connection host: %v", err)
+		}
 	}
 
 	cluster := gocql.NewCluster(host)
@@ -52,9 +59,16 @@ func newTestSession(t *testing.T) (*gocql.Session, func()) {
 		ctr.Terminate(ctx) //nolint:errcheck
 		t.Fatalf("connect to cassandra: %v", err)
 	}
+	// A fresh keyspace per test. NetworkTopologyStrategy, because ScyllaDB
+	// keyspaces with tablets reject SimpleStrategy.
+	if err := sysSession.Query(`DROP KEYSPACE IF EXISTS goncordia_test`).Exec(); err != nil {
+		sysSession.Close()
+		ctr.Terminate(ctx) //nolint:errcheck
+		t.Fatalf("drop keyspace: %v", err)
+	}
 	if err := sysSession.Query(
 		`CREATE KEYSPACE IF NOT EXISTS goncordia_test
-		 WITH replication = {'class': 'SimpleStrategy', 'replication_factor': 1}`,
+		 WITH replication = {'class': 'NetworkTopologyStrategy', 'replication_factor': 1}`,
 	).Exec(); err != nil {
 		sysSession.Close()
 		ctr.Terminate(ctx) //nolint:errcheck
@@ -273,3 +287,13 @@ func TestCassandra_RetryAndDiscard(t *testing.T) {
 		t.Errorf("expected >= 2 attempts, got %d", got)
 	}
 }
+
+// terminator is what the tests need from a container.
+type terminator interface {
+	Terminate(context.Context, ...testcontainers.TerminateOption) error
+}
+
+// noContainer stands in when the suite runs against an existing node.
+type noContainer struct{}
+
+func (noContainer) Terminate(context.Context, ...testcontainers.TerminateOption) error { return nil }

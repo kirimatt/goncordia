@@ -11,6 +11,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [drivers redis v2.9.1, stdlib v2.10.0, cassandra v2.10.1] — 2026-12-30
+
+Found by running the driver suites on servers compatible with Redis, MySQL
+and Cassandra.
+
+### Fixed
+- redis: the scripts no longer fail on servers whose Lua `cjson` has no
+  `encode_number_precision`, such as Garnet (microsoft/garnet#2562). The
+  call stays where it exists, so Redis keeps 14-digit precision.
+- cassandra: running `Migrate` again on ScyllaDB failed with "Invalid column
+  name lease_expires_at because it conflicts with an existing column", so
+  every restart after the first failed. ScyllaDB words the duplicate-column
+  error differently from Cassandra; both are now recognised.
+
+### Added
+- stdlib: `Migrate` with the MySQL dialect returns `ErrUnsupportedServer` on
+  TiDB. TiDB accepts `FOR UPDATE SKIP LOCKED` but returns rows another
+  transaction holds (pingcap/tidb#69720), so two workers claimed the same
+  job. gorm and bun get the check with stdlib v2.10.0.
+- README: Redis-compatible servers and the flags they need (Dragonfly:
+  `--default_lua_flags=allow-undeclared-keys`; Garnet: `--lua
+  --lua-transaction-mode`, without which its scripts are not atomic).
+- CI runs the Redis suite on Valkey, Dragonfly and Garnet, the Cassandra
+  suite on ScyllaDB, and checks the TiDB rejection.
+- Tests: `GONCORDIA_TEST_CASSANDRA_HOST` runs the Cassandra suite against an
+  existing node; `GONCORDIA_TEST_TIDB_DSN` runs the TiDB check.
+
+---
+
 ## [v2.11.1] — 2026-11-30
 
 ### Changed

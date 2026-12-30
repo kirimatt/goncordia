@@ -34,7 +34,7 @@ local now_ms = tonumber(ARGV[1])
 local prefix = ARGV[3]
 local lease_ms = tonumber(ARGV[4]) or 0
 local limit = tonumber(ARGV[5]) or 1
-cjson.encode_number_precision(14)
+if cjson.encode_number_precision then cjson.encode_number_precision(14) end
 
 local due = redis.call('ZRANGEBYSCORE', sched, '-inf', tostring(now_ms), 'LIMIT', 0, 1024)
 for i = 1, #due do
@@ -107,7 +107,7 @@ job.worker_id = nil
 job.lease_expires_at_ms = nil
 if type(job.tags) == 'table' and next(job.tags) == nil then job.tags = cjson.empty_array end
 if type(job.errors) == 'table' and next(job.errors) == nil then job.errors = cjson.empty_array end
-cjson.encode_number_precision(14)
+if cjson.encode_number_precision then cjson.encode_number_precision(14) end
 redis.call('SET', KEYS[1], cjson.encode(job))
 redis.call('HDEL', 'goncordia:q:' .. tostring(job.queue) .. ':run', ARGV[4])
 redis.call('ZADD', KEYS[2], now_ms, ARGV[4])
