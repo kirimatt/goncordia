@@ -19,6 +19,7 @@ module_dirs=(
   driver/firestore
   driver/gorm
   driver/bun
+  driver/integration
   otel
   gontest
   mcpserver

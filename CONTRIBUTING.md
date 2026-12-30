@@ -42,6 +42,15 @@ cd driver/pgxv5
 GOWORK=off go test ./... -count=1
 ```
 
+Driver tests that need a database are in `driver/integration/<driver>`, a
+separate module that is never released, so testcontainers stays out of the
+drivers' `go.mod` files:
+
+```bash
+cd driver/integration
+GOWORK=off go test ./pgxv5 -count=1
+```
+
 ## Making changes
 
 - Keep the root module dependency-light. Optional database SDKs and tooling

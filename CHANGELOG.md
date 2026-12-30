@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [drivers stdlib, cassandra, mongodb, mongodbv2 v2.10.2, pgxv5, clickhouse, dynamodb, firestore v2.10.1, redis v2.9.2] — 2026-12-30
+
+### Changed
+- The drivers' `go.mod` files no longer list testcontainers and its
+  dependencies. Tests that need a database moved to `driver/integration`, a
+  separate module that is not released. stdlib now requires only goncordia
+  itself. No API or behaviour changes.
+
+---
+
 ## [drivers gorm, bun v2.9.1] — 2026-12-30
 
 ### Changed

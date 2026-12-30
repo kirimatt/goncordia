@@ -187,10 +187,10 @@ Pick a driver:
 
 ```bash
 # PostgreSQL via pgx v5
-go get github.com/kirimatt/goncordia/driver/pgxv5/v2@v2.10.0
+go get github.com/kirimatt/goncordia/driver/pgxv5/v2@v2.10.1
 
 # PostgreSQL / MySQL / MariaDB / SQLite via database/sql
-go get github.com/kirimatt/goncordia/driver/stdlib/v2@v2.10.1
+go get github.com/kirimatt/goncordia/driver/stdlib/v2@v2.10.2
 
 # gorm adapter
 go get github.com/kirimatt/goncordia/driver/gorm/v2@v2.9.1
@@ -199,22 +199,22 @@ go get github.com/kirimatt/goncordia/driver/gorm/v2@v2.9.1
 go get github.com/kirimatt/goncordia/driver/bun/v2@v2.9.1
 
 # MongoDB (replica set required)
-go get github.com/kirimatt/goncordia/driver/mongodbv2/v2@v2.10.1
+go get github.com/kirimatt/goncordia/driver/mongodbv2/v2@v2.10.2
 
 # Redis
-go get github.com/kirimatt/goncordia/driver/redis/v2@v2.9.1
+go get github.com/kirimatt/goncordia/driver/redis/v2@v2.9.2
 
 # Cassandra / ScyllaDB
-go get github.com/kirimatt/goncordia/driver/cassandra/v2@v2.10.1
+go get github.com/kirimatt/goncordia/driver/cassandra/v2@v2.10.2
 
 # ClickHouse
-go get github.com/kirimatt/goncordia/driver/clickhouse/v2@v2.10.0
+go get github.com/kirimatt/goncordia/driver/clickhouse/v2@v2.10.1
 
 # Amazon DynamoDB
-go get github.com/kirimatt/goncordia/driver/dynamodb/v2@v2.10.0
+go get github.com/kirimatt/goncordia/driver/dynamodb/v2@v2.10.1
 
 # Cloud Firestore
-go get github.com/kirimatt/goncordia/driver/firestore/v2@v2.10.0
+go get github.com/kirimatt/goncordia/driver/firestore/v2@v2.10.1
 ```
 
 The root v1 module intentionally does not download every database SDK. Driver,
@@ -1594,7 +1594,8 @@ goncordia/
 │   ├── cassandra/         # Cassandra 3.11+ / ScyllaDB (LWT claiming; at-least-once)
 │   ├── clickhouse/        # ClickHouse 23+ (ReplacingMergeTree; at-least-once)
 │   ├── dynamodb/          # Amazon DynamoDB (conditional writes; at-least-once)
-│   └── firestore/         # Cloud Firestore (RunTransaction; ACID inserts)
+│   ├── firestore/         # Cloud Firestore (RunTransaction; ACID inserts)
+│   └── integration/       # driver tests against real databases (separate module, not released)
 ├── future/                # Future[R]: enqueue a job and Await its handler's value
 ├── gontest/               # test helpers (Tracker, WorkerHelper, MockClock)
 └── otel/                  # OpenTelemetry middleware, worker and future instrumentation

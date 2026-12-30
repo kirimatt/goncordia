@@ -14,6 +14,7 @@ import (
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 
+	//lint:ignore SA1019 the deprecated driver is still supported and tested
 	mongodriver "github.com/kirimatt/goncordia/driver/mongodb/v2"
 	"github.com/kirimatt/goncordia/v2"
 	"github.com/kirimatt/goncordia/v2/clock"
