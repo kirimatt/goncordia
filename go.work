@@ -9,6 +9,7 @@ use (
 	./driver/dynamodb
 	./driver/firestore
 	./driver/gorm
+	./driver/integration
 	./driver/mongodb
 	./driver/mongodbv2
 	./driver/pgxv5
