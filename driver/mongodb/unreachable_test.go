@@ -14,7 +14,7 @@ import (
 
 // An unreachable server is reported as such, not as "not a replica set".
 func TestNew_UnreachableServer(t *testing.T) {
-	client, err := mongo.Connect(context.Background(), options.Client().ApplyURI("mongodb://127.0.0.1:1/").SetServerSelectionTimeout(200 * time.Millisecond))
+	client, err := mongo.Connect(context.Background(), options.Client().ApplyURI("mongodb://127.0.0.1:1/").SetServerSelectionTimeout(200*time.Millisecond))
 	if err != nil {
 		t.Fatal(err)
 	}
