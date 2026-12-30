@@ -66,7 +66,7 @@ tx.Commit(ctx)  // job and order appear atomically
 | Driver | Package | Tx type | Atomic insert | Notes |
 |---|---|---|---|---|
 | PostgreSQL (pgx v5) | `driver/pgxv5` | `pgx.Tx` | ✅ | LISTEN/NOTIFY, lease leadership, SKIP LOCKED |
-| PostgreSQL / MySQL / MariaDB / SQLite | `driver/stdlib` | `*sql.Tx` | ✅ | pgx stdlib, go-sql-driver/mysql (MySQL 8, MariaDB 10.6+; not TiDB), modernc sqlite |
+| PostgreSQL / MySQL / MariaDB / SQLite | `driver/stdlib` | `*sql.Tx` | ✅ | pgx stdlib, go-sql-driver/mysql (MySQL 8, MariaDB 10.6+, Dolt; not TiDB), modernc sqlite |
 | gorm | `driver/gorm` | `*gorm.DB` | ✅ | thin adapter over stdlib |
 | bun | `driver/bun` | `bun.Tx` | ✅ | thin adapter over stdlib |
 | MongoDB 4.0+ | `driver/mongodbv2` | `*mongo.Session` (mongo-driver v2) | ✅ | replica set required |
@@ -377,11 +377,11 @@ blocked, as on some managed services, the check is skipped. If a result is
 evicted anyway, `Await` returns `future.ErrResultLost` rather than the
 misleading `future.ErrNoResult`.
 
-Redis-compatible servers the suite passes on (Valkey, Dragonfly and Garnet run in CI):
+Redis-compatible servers the suite passes on (Valkey, Dragonfly, Garnet and Kvrocks run in CI):
 
 | Server | Setup |
 |---|---|
-| Valkey 8, KeyDB | none |
+| Valkey 8, KeyDB, Apache Kvrocks | none |
 | Dragonfly | start with `--default_lua_flags=allow-undeclared-keys`: the scripts read job keys found in the indexes, which Dragonfly rejects by default |
 | Garnet 2.2+ | start with `--lua --lua-transaction-mode`: without the second flag Garnet runs Lua scripts non-atomically, and two scripts can overwrite each other's changes to a job |
 
@@ -417,6 +417,18 @@ client.Enqueue(ctx, SendEmailArgs{To: "user@example.com", Subject: "Welcome"}, n
 CI runs the suite on Cassandra 4.1 and on ScyllaDB. On ScyllaDB create the
 keyspace with `NetworkTopologyStrategy`: keyspaces with tablets reject
 `SimpleStrategy`.
+
+### Compatible servers that do not work
+
+Checked by running the driver suites against them (December 2026):
+
+| Server | Driver | Why |
+|---|---|---|
+| TiDB 8.5 | `driver/stdlib` (MySQL) | ignores the locks of `FOR UPDATE SKIP LOCKED` (pingcap/tidb#69720), so two workers could claim one job; `Migrate` returns `stdlib.ErrUnsupportedServer` |
+| CockroachDB | `driver/pgxv5` | no `pg_advisory_lock` |
+| YugabyteDB 2026.1 | `driver/pgxv5` | LISTEN/NOTIFY is disabled |
+| ScyllaDB Alternator | `driver/dynamodb` | no `TransactWriteItems` |
+| FerretDB 2 | `driver/mongodbv2` | no replica set, so no transactions |
 
 ### ClickHouse
 

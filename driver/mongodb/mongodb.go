@@ -61,7 +61,11 @@ func WithClock(c clock.Clock) Option { return func(d *Driver) { d.clk = c } }
 // dbName is the database that will hold the goncordia collections.
 // Returns an error if the server is not a replica set member (transactions require replica set).
 func New(ctx context.Context, client *mongo.Client, dbName string, opts ...Option) (*Driver, error) {
-	if !isReplicaSet(ctx, client) {
+	replicaSet, err := isReplicaSet(ctx, client)
+	if err != nil {
+		return nil, fmt.Errorf("mongodriver: check that MongoDB runs as a replica set: %w", err)
+	}
+	if !replicaSet {
 		return nil, errors.New(
 			"mongodriver: MongoDB must run as a replica set (transactions require it). " +
 				"Local dev: use 'mongo:8.0' with --replSet rs0 or use testcontainers.WithReplicaSet",
@@ -208,14 +212,16 @@ func FetchParams(queue string, limit int) driver.FetchParams {
 	return driver.FetchParams{Queue: queue, Limit: limit}
 }
 
-func isReplicaSet(ctx context.Context, client *mongo.Client) bool {
+// isReplicaSet reports whether the server is a replica set member. An error
+// means the server could not be asked, which is not the same as "no".
+func isReplicaSet(ctx context.Context, client *mongo.Client) (bool, error) {
 	res := client.Database("admin").RunCommand(ctx, bson.D{{Key: "isMaster", Value: 1}})
 	var doc bson.M
 	if err := res.Decode(&doc); err != nil {
-		return false
+		return false, err
 	}
 	_, ok := doc["setName"]
-	return ok
+	return ok, nil
 }
 
 // compile-time check

@@ -783,9 +783,12 @@ const (
 	sqlJobResultUpsertPostgres = `INSERT INTO goncordia_job_results (job_id, value, updated_at)
 SELECT id, ?, ? FROM goncordia_jobs WHERE id = ?
 ON CONFLICT (job_id) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at`
+	// The update repeats the parameters instead of VALUES(value): Dolt rejects
+	// VALUES() when the insert reads from a SELECT (dolthub/dolt#12234), and
+	// MariaDB has no row alias to use instead.
 	sqlJobResultUpsertMySQL = `INSERT INTO goncordia_job_results (job_id, value, updated_at)
 SELECT id, ?, ? FROM goncordia_jobs WHERE id = ?
-ON DUPLICATE KEY UPDATE value = VALUES(value), updated_at = VALUES(updated_at)`
+ON DUPLICATE KEY UPDATE value = ?, updated_at = ?`
 	sqlJobResultUpsertSQLite = `INSERT INTO goncordia_job_results (job_id, value, updated_at)
 SELECT id, ?, ? FROM goncordia_jobs WHERE id = ?
 ON CONFLICT(job_id) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
@@ -803,7 +806,12 @@ func jobResultPut(ctx context.Context, q querier, d Dialect, clk clock.Clock, jo
 	if value == nil {
 		value = []byte{}
 	}
-	result, err := q.ExecContext(ctx, d.q(query), value, clk.Now().UTC(), jobID)
+	now := clk.Now().UTC()
+	args := []any{value, now, jobID}
+	if d == MySQL {
+		args = append(args, value, now)
+	}
+	result, err := q.ExecContext(ctx, d.q(query), args...)
 	if err != nil {
 		return err
 	}
