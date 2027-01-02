@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- README: KiviDB among the Redis-compatible servers the suite passes on. CI
+  runs the Redis suite on it.
+
 ---
 
 ## [drivers stdlib, cassandra, mongodb, mongodbv2 v2.10.2, pgxv5, clickhouse, dynamodb, firestore v2.10.1, redis v2.9.2] — 2026-12-30
