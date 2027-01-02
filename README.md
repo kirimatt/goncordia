@@ -377,13 +377,14 @@ blocked, as on some managed services, the check is skipped. If a result is
 evicted anyway, `Await` returns `future.ErrResultLost` rather than the
 misleading `future.ErrNoResult`.
 
-Redis-compatible servers the suite passes on (Valkey, Dragonfly, Garnet and Kvrocks run in CI):
+Redis-compatible servers the suite passes on (Valkey, Dragonfly, Garnet, Kvrocks and KiviDB run in CI):
 
 | Server | Setup |
 |---|---|
 | Valkey 8, KeyDB, Apache Kvrocks | none |
 | Dragonfly | start with `--default_lua_flags=allow-undeclared-keys`: the scripts read job keys found in the indexes, which Dragonfly rejects by default |
 | Garnet 2.2+ | start with `--lua --lua-transaction-mode`: without the second flag Garnet runs Lua scripts non-atomically, and two scripts can overwrite each other's changes to a job |
+| KiviDB 1.3+ | use the `kividb/kividb:latest-full` image, the default one has no Lua; it listens on port 6380 |
 
 Redis Cluster is not supported: the scripts touch keys in more than one hash slot.
 

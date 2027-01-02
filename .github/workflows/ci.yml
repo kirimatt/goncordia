@@ -75,7 +75,7 @@ jobs:
         env:
           GONCORDIA_MYSQL_IMAGE: mariadb:11.4
         run: go test ./... -run MySQL -timeout 15m -race -count=1
-      - name: Test Redis driver on Valkey, Dragonfly, Garnet and Kvrocks
+      - name: Test Redis driver on Valkey, Dragonfly, Garnet, Kvrocks and KiviDB
         if: matrix.go == '1.26.x'
         working-directory: driver/integration/redis
         run: |
@@ -83,8 +83,9 @@ jobs:
           docker run -d --name dragonfly -p 16381:6379 docker.dragonflydb.io/dragonflydb/dragonfly --default_lua_flags=allow-undeclared-keys
           docker run -d --name garnet -p 16382:6379 ghcr.io/microsoft/garnet --lua --lua-transaction-mode
           docker run -d --name kvrocks -p 16383:6666 apache/kvrocks:latest
+          docker run -d --name kividb -p 16384:6380 kividb/kividb:latest-full
           sleep 5
-          for port in 16380 16381 16382 16383; do
+          for port in 16380 16381 16382 16383 16384; do
             echo "== localhost:$port"
             GONCORDIA_TEST_REDIS_ADDR=localhost:$port go test ./... -timeout 10m -race -count=1
           done
